@@ -1,0 +1,16 @@
+# Local dev secrets. Copy to .dev.vars (gitignored) and fill in.
+# In production these are set with:  wrangler secret put <NAME>
+
+TURNSTILE_SECRET="1x0000000000000000000000000000000AA"
+RL_SALT="change-me-to-a-long-random-string"
+
+# GitHub App private key, converted from PKCS1 to PKCS8:
+#   openssl pkcs8 -topk8 -nocrypt -in your-app.private-key.pem -out app.pk8.pem
+# Escaped \n or real newlines both work.
+GH_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----"
+
+# Non-secret config (mirrors wrangler.jsonc [vars]; handy for local dev):
+GH_APP_ID="123456"
+GH_INSTALLATION_ID="12345678"
+GH_STORE_REPO="openbin-store/pastes"
+ALLOWED_ORIGIN="http://localhost:8788"

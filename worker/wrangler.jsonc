@@ -1,0 +1,19 @@
+{
+  "name": "openbin-broker",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-06-01",
+  "observability": { "enabled": true },
+
+  // Rate-limit counters only. Create with: wrangler kv namespace create RL
+  "kv_namespaces": [{ "binding": "RL", "id": "REPLACE_WITH_KV_ID" }],
+
+  // Non-secret config. Secrets (TURNSTILE_SECRET, RL_SALT, GH_PRIVATE_KEY)
+  // are set with `wrangler secret put <NAME>` — never put them here.
+  "vars": {
+    "GH_STORE_REPO": "openbin-store/pastes",
+    "GH_APP_ID": "REPLACE_WITH_APP_ID",
+    "GH_INSTALLATION_ID": "REPLACE_WITH_INSTALLATION_ID",
+    "ALLOWED_ORIGIN": "https://openb.in",
+    "MAX_BYTES": "262144"
+  }
+}

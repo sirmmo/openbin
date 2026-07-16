@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>openb.in — new paste</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+  <h1><a href="/">openb.in</a></h1>
+  <p class="tag">an open, anonymous pastebin — every paste is a public git commit</p>
+  <form id="f">
+    <textarea id="content" placeholder="Paste text…" autofocus></textarea>
+    <div class="row">
+      <select id="lang" aria-label="Language">
+        <option>text</option><option>javascript</option><option>typescript</option>
+        <option>python</option><option>rust</option><option>go</option>
+        <option>json</option><option>html</option><option>css</option>
+        <option>sql</option><option>bash</option><option>markdown</option>
+      </select>
+      <div class="cf-turnstile" id="ts"></div>
+      <button type="submit" id="go">Create paste</button>
+    </div>
+    <p id="err" class="err"></p>
+  </form>
+</main>
+<script src="/config.js"></script>
+<script>
+(function () {
+  var C = window.OPENBIN || {};
+  var ts = document.getElementById("ts");
+  ts.setAttribute("data-sitekey", C.turnstileSitekey || "");
+
+  var f = document.getElementById("f");
+  var go = document.getElementById("go");
+  var err = document.getElementById("err");
+
+  f.addEventListener("submit", async function (e) {
+    e.preventDefault();
+    err.textContent = "";
+    go.disabled = true;
+    try {
+      var t = document.querySelector("[name=cf-turnstile-response]");
+      var body = {
+        content: document.getElementById("content").value,
+        lang: document.getElementById("lang").value,
+        turnstile: t ? t.value : "",
+      };
+      var res = await fetch(C.broker + "/api/paste", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      var data = await res.json().catch(function () { return { error: "server error" }; });
+      if (res.ok) {
+        location.assign(data.id); // -> /<id>, served by 404.html viewer
+      } else {
+        err.textContent = data.error || "error " + res.status;
+        if (window.turnstile) turnstile.reset();
+        go.disabled = false;
+      }
+    } catch (ex) {
+      err.textContent = "network error";
+      if (window.turnstile) turnstile.reset();
+      go.disabled = false;
+    }
+  });
+})();
+</script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>openb.in</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<!--
+  GitHub Pages serves this file (with a 404 status) for any path that isn't a
+  real file — including /<paste-id>. We use it as a client-side viewer: read the
+  id from the URL, fetch the paste JSON from the public store repo's raw CDN,
+  and render it. Nothing is served from a backend.
+-->
+<main id="app">
+  <h1><a href="/">openb.in</a></h1>
+  <p class="tag" id="status">Loading…</p>
+</main>
+<script src="/config.js"></script>
+<script>
+(function () {
+  var C = window.OPENBIN || {};
+  var app = document.getElementById("app");
+  var status = document.getElementById("status");
+
+  function esc(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  var seg = location.pathname.split("/").filter(Boolean);
+  var id = seg.length ? seg[seg.length - 1] : "";
+  var rawMode = new URLSearchParams(location.search).has("raw");
+
+  if (!/^[a-z0-9]{4,16}$/.test(id)) {
+    status.innerHTML = 'Not found. <a href="/">New paste</a>';
+    return;
+  }
+
+  var url = C.storeRawBase + "/pastes/" + id.slice(0, 2) + "/" + id + ".json";
+
+  // Retry a few times: a just-created paste may take a moment to appear on the CDN.
+  async function load(tries) {
+    for (var i = 0; i < tries; i++) {
+      var r = await fetch(url, { cache: "no-store" });
+      if (r.ok) return r.json();
+      if (r.status !== 404) return null;
+      await new Promise(function (s) { setTimeout(s, 700 * (i + 1)); });
+    }
+    return null;
+  }
+
+  load(4).then(function (rec) {
+    if (!rec) {
+      status.innerHTML = 'Paste not found. <a href="/">New paste</a>';
+      return;
+    }
+    if (rawMode) {
+      document.body.innerHTML = "";
+      var pre = document.createElement("pre");
+      pre.textContent = rec.content;
+      pre.style.whiteSpace = "pre-wrap";
+      document.body.appendChild(pre);
+      return;
+    }
+    var when =
+      new Date(rec.created * 1000).toISOString().replace("T", " ").slice(0, 16) + " UTC";
+    app.innerHTML =
+      '<h1><a href="/">openb.in</a></h1>' +
+      '<div class="meta"><span>#' + esc(id) + "</span><span>" +
+      esc(rec.lang || "text") + "</span><span>" + when + "</span>" +
+      '<a href="?raw">raw</a> <a href="/">new paste</a></div>' +
+      "<pre><code>" + esc(rec.content) + "</code></pre>";
+  });
+})();
+</script>
+</body>
+</html>
